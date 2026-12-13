@@ -8,7 +8,7 @@ import streamlit as st
 from streamlit_autorefresh import st_autorefresh
 
 from foliopulse.charts import create_candlestick_chart
-from foliopulse.config import APP_CONFIG
+from foliopulse.config import APP_CONFIG, DISCLAIMER
 from foliopulse.formatting import format_compact_inr
 from foliopulse.market_data import MARKET_INDICES, fetch_index_quotes, get_history, search_symbols
 from foliopulse.market_hours import is_market_open
@@ -55,6 +55,7 @@ if not st.user.is_logged_in:
     
     if st.button("🔑 Log in with Google", type="primary"):
         st.login()
+    st.caption(f"⚠️ {DISCLAIMER}")
     st.stop()
 
 user_email = st.user.email
@@ -578,3 +579,7 @@ if st.session_state.is_pnl_detached:
         """,
         unsafe_allow_html=True,
     )
+
+# --- DISCLAIMER (FOOT OF PAGE) ---
+st.divider()
+st.caption(f"⚠️ {DISCLAIMER}")

@@ -69,3 +69,14 @@ DEFAULT_CONFIG = {
 
 
 TIMEZONE_NAME = "Asia/Kolkata"
+
+
+# Shown on the login screen and at the foot of the dashboard.
+DISCLAIMER = (
+    "For educational purposes only. Not investment, trading or tax advice. "
+    "The author is not registered with SEBI as an investment adviser or research analyst. "
+    "Charges and P&L are estimates and can differ from your broker's contract note, "
+    "and prices may be delayed or wrong: always check your broker's figures. "
+    "Zerodha, Dhan and other broker names are trademarks of their owners; "
+    "FolioPulse is not affiliated with or endorsed by any broker."
+)

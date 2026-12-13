@@ -7,6 +7,10 @@ https://foliopulse.streamlit.app/
 
 ---
 
+## ⚠️ Disclaimer
+
+FolioPulse is for educational purposes only and is not investment, trading or tax advice. I am not registered with SEBI as an investment adviser or research analyst. Charges and P&L are estimates and can differ from your broker's contract note (brokers' own calculations are not always consistent), and market prices may be delayed or wrong. Always check your broker's figures. Zerodha, Dhan and other broker names are trademarks of their owners; this project is not affiliated with or endorsed by any broker.
+
 ## ✨ Key Features
 
 * **⚡ Real-Time Price Engine & Gap-Fill:**
@@ -23,9 +27,9 @@ https://foliopulse.streamlit.app/
   * **`🔍 Main Focus View`:** A streamlined 7-column table designed for quick live scanning during market hours (`Symbol`, `Qty`, `Avg Buy`, `LTP`, `Day's Gain/Loss`, `Net P&L ₹`, `Net P&L %`).
   * **`📋 Full Detail View`:** A structured, 18-column table logically grouped into *User Inputs* $\rightarrow$ *Market Snapshot* $\rightarrow$ *Risk Parameters* $\rightarrow$ *Net Results*.
 
-* **🧮 Precise Zerodha Expense Engine (`compute_trade_expenses_detailed`):**
+* **🧮 Zerodha Expense Estimator (`compute_trade_expenses_detailed`):**
   * Supports both **`DELIVERY`** and **`INTRADAY`** equity trades.
-  * Factors in exact Zerodha brokerage, STT/CTT, Exchange Turnover Charges, Stamp Duty, SEBI turnover fees, 18% GST, and DP charges (₹15.34 per delivery sell transaction).
+  * Estimates Zerodha brokerage, STT/CTT, Exchange Turnover Charges, Stamp Duty, SEBI turnover fees, 18% GST, and DP charges (₹15.34 per delivery sell transaction). Brokers' own figures are not always consistent, so treat the result as an estimate and check your contract note.
 
 * **📥 Streamlined EOD Journal CSV Export:**
   * One-click download of daily position logs mapped to a clean 18-column schema, omitting hypothetical projections and redundant fee breakdowns for direct appending into master sheets.
@@ -116,3 +120,7 @@ To calculate Expenses (Column N) for older historical entries in Excel (where F2
 ```Excel
 =IF(LOWER(C2)="intraday", MIN(20, F2*0.0003)+MIN(20, H2*0.0003)+ROUND(H2*0.00025, 0)+(F2*0.00003)+((F2+H2)*0.0000307)+((F2+H2)*0.000001)+0.18*(MIN(20, F2*0.0003)+MIN(20, H2*0.0003)+((F2+H2)*0.0000307)+((F2+H2)*0.000001)), 0.01+ROUND((F2+H2)*0.001, 0)+(F2*0.00015)+((F2+H2)*0.0000307)+((F2+H2)*0.000001)+0.18*(0.01+((F2+H2)*0.0000307)+((F2+H2)*0.000001))+15.34)
 ```
+
+## License
+
+GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
