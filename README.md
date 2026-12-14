@@ -91,6 +91,22 @@ foliopulse/
     streamlit run app.py
     ```
 
+### Try it locally without Google sign-in (demo mode)
+
+Runs against the Firestore emulator with a made-up user (`demo@example.com`) and a sample portfolio of well-known large caps. No Google login, no Firebase secrets, and it can't touch the real database: demo mode only switches on when **both** `FOLIOPULSE_DEMO=1` and `FIRESTORE_EMULATOR_HOST` are set. The emulator needs Java 21+ and Node 20–24 (the command below fetches Node 24 for you).
+
+```bash
+# Terminal 1: the Firestore emulator (UI at http://127.0.0.1:4000)
+npx -y -p node-linux-x64@24 -p firebase-tools@latest -- firebase emulators:start --only firestore --project demo-foliopulse
+
+# Terminal 2: sample portfolio (buy prices set from the latest closes), then the app
+export FIRESTORE_EMULATOR_HOST=127.0.0.1:8080
+python -m scripts.seed_demo
+FOLIOPULSE_DEMO=1 streamlit run app.py
+```
+
+Prices still come live from Yahoo Finance; only the login and the stored watchlist are faked.
+
 ## 📊 Journal Master Sheet Schema & Excel Migration
 When exporting daily logs via the 📥 Export EOD Journal button, the CSV follows this standardized 18-column schema:
 | Col # | Column Name     | Source   | Description                           |

@@ -9,6 +9,7 @@ from streamlit_autorefresh import st_autorefresh
 
 from foliopulse.charts import create_candlestick_chart
 from foliopulse.config import APP_CONFIG, DISCLAIMER
+from foliopulse.demo import DEMO_EMAIL, demo_mode_enabled, init_emulator_app
 from foliopulse.formatting import format_compact_inr
 from foliopulse.market_data import MARKET_INDICES, fetch_index_quotes, get_history, search_symbols
 from foliopulse.market_hours import is_market_open
@@ -32,10 +33,19 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
+# --- LOCAL DEMO MODE ---
+# Only for running on your own machine against the Firestore emulator: skips
+# Google sign-in and uses a made-up user. It needs both variables, so it can
+# never point at the real database. See "Try it locally" in the README.
+DEMO_MODE = demo_mode_enabled()
+
+
 # --- FIREBASE ADMIN SDK INITIALIZATION ---
 @st.cache_resource
 def init_firebase():
     if not firebase_admin._apps:
+        if DEMO_MODE:
+            return init_emulator_app()
         cred_dict = dict(st.secrets["firebase"])
         cred_dict["private_key"] = cred_dict["private_key"].replace("\\n", "\n")
         cred = credentials.Certificate(cred_dict)
@@ -46,7 +56,7 @@ init_firebase()
 db = firestore.client()
 
 # --- AUTHENTICATION CHECK ---
-if not st.user.is_logged_in:
+if not DEMO_MODE and not st.user.is_logged_in:
     st.sidebar.title(f"📈 {APP_CONFIG['LABELS']['APP_TITLE']}")
     st.sidebar.caption("Please log in to access your portfolio across devices.")
     
@@ -58,7 +68,7 @@ if not st.user.is_logged_in:
     st.caption(f"⚠️ {DISCLAIMER}")
     st.stop()
 
-user_email = st.user.email
+user_email = DEMO_EMAIL if DEMO_MODE else st.user.email
 
 # --- SESSION STATES ---
 if "table_font_scale" not in st.session_state:
@@ -134,7 +144,7 @@ def fetch_market_indices():
 # --- SIDEBAR HEADER & USER BAR ---
 st.sidebar.title(f"📈 {APP_CONFIG['LABELS']['APP_TITLE']}")
 st.sidebar.caption(f"👤 Logged in: **{user_email}**")
-if st.sidebar.button("🚪 Logout", use_container_width=True):
+if not DEMO_MODE and st.sidebar.button("🚪 Logout", use_container_width=True):
     st.logout()
 
 st.sidebar.divider()
