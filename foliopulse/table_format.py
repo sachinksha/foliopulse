@@ -13,6 +13,10 @@ DETAIL_VIEW = "📋 Full Detail View"
 TOGGLE_HEADER = "📈 Chart"
 
 TYPE_BADGE_VALUES = ("DELIVERY", "INTRADAY")
+# Badge tint per trade type, as theme CSS variables (see foliopulse.ui.theme).
+TYPE_BADGE_COLORS = {"DELIVERY": "var(--fp-buy)", "INTRADAY": "var(--fp-tsl)"}
+PROFIT_COLOR = "var(--fp-profit)"
+LOSS_COLOR = "var(--fp-loss)"
 PNL_COLUMNS = ("Gross P&L (₹)", "Gross P&L (%)", "Net P&L (₹)", "Net P&L (%)")
 INTEGER_COLUMNS = ("Invested (₹)", "Current Val (₹)", "Expenses (₹)")
 
@@ -51,26 +55,24 @@ def _is_missing(value) -> bool:
 
 def format_cell(col: str, value, labels: dict | None = None) -> tuple[str, str]:
     """Return (html_text, css_style) for one table cell."""
-    colors = APP_CONFIG["COLORS"]
-
     if _is_missing(value):
         return "-", ""
 
     if col == "Type" and value in TYPE_BADGE_VALUES:
         badge = (
-            "<span style='font-size:0.8em; padding:2px 5px; border-radius:3px; "
-            "background-color:#1E293B; color:#A1A1AA;'>" + str(value) + "</span>"
+            f"<span class='fp-badge' style='--badge:{TYPE_BADGE_COLORS[value]};'>"
+            f"{value}</span>"
         )
         return badge, ""
 
     if col in PNL_COLUMNS and _is_number(value):
-        color = colors["PROFIT_GREEN"] if value >= 0 else colors["LOSS_RED"]
+        color = PROFIT_COLOR if value >= 0 else LOSS_COLOR
         sign = "+" if value >= 0 else ""
         if "₹" in col:
             text = f"{sign}₹{abs(round(value)):,}" if value >= 0 else f"-₹{abs(round(value)):,}"
         else:
             text = f"{value:+.2f}%"
-        return text, f"color: {color}; font-weight: bold;"
+        return text, f"color: {color}; font-weight: 700;"
 
     if col in price_columns(labels):
         return (f"₹{value:,.2f}" if _is_number(value) else "-"), ""

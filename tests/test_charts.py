@@ -54,3 +54,24 @@ def test_font_scale_changes_title_size():
 
 def test_auto_zoom_can_be_disabled():
     assert isinstance(create_candlestick_chart(make_row(), auto_zoom=False), go.Figure)
+
+
+def _annotation_bgs(fig):
+    return {a.bgcolor for a in fig.layout.annotations}
+
+
+def test_chart_follows_light_theme():
+    from foliopulse.config import THEMES
+
+    fig = create_candlestick_chart(make_row(), theme="light")
+    assert THEMES["light"]["CHART_LABEL_BG"] in _annotation_bgs(fig)
+    assert THEMES["dark"]["CHART_LABEL_BG"] not in _annotation_bgs(fig)
+    candle = next(t for t in fig.data if isinstance(t, go.Candlestick))
+    assert candle.increasing.line.color == THEMES["light"]["PROFIT"]
+
+
+def test_chart_defaults_to_dark_theme():
+    from foliopulse.config import THEMES
+
+    fig = create_candlestick_chart(make_row())
+    assert THEMES["dark"]["CHART_LABEL_BG"] in _annotation_bgs(fig)

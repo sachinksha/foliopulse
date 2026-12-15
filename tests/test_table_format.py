@@ -13,8 +13,8 @@ from foliopulse.table_format import (
 )
 
 LBL = APP_CONFIG["LABELS"]
-GREEN = APP_CONFIG["COLORS"]["PROFIT_GREEN"]
-RED = APP_CONFIG["COLORS"]["LOSS_RED"]
+GREEN = "var(--fp-profit)"
+RED = "var(--fp-loss)"
 
 
 # ---------- column sets ----------
@@ -72,7 +72,7 @@ def test_plain_columns_stringified():
 def test_positive_rupee_pnl_is_green_with_plus_sign():
     text, style = format_cell("Net P&L (₹)", 1234.4)
     assert text == "+₹1,234"
-    assert GREEN in style and "bold" in style
+    assert GREEN in style and "font-weight: 700" in style
 
 
 def test_negative_rupee_pnl_is_red_with_minus_sign():
@@ -102,6 +102,19 @@ def test_numpy_numbers_format_like_python_numbers():
 def test_delivery_and_intraday_get_badge():
     text, _ = format_cell("Type", "DELIVERY")
     assert "DELIVERY" in text and "<span" in text
+
+
+def test_badge_colour_comes_from_theme_variables():
+    assert "var(--fp-buy)" in format_cell("Type", "DELIVERY")[0]
+    assert "var(--fp-tsl)" in format_cell("Type", "INTRADAY")[0]
+
+
+def test_no_hard_coded_hex_colours_in_cells():
+    import re
+
+    for col, val in [("Type", "DELIVERY"), ("Net P&L (₹)", 5), ("Net P&L (%)", -1)]:
+        text, style = format_cell(col, val)
+        assert not re.search(r"#[0-9A-Fa-f]{6}", text + style)
 
 
 def test_summary_type_dash_is_plain():

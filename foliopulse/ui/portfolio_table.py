@@ -22,7 +22,6 @@ def render_portfolio_table(
 ) -> None:
     """Render the table. ``on_toggle(symbol, widget_key)`` is called when a switch changes."""
     labels = APP_CONFIG["LABELS"]
-    colors = APP_CONFIG["COLORS"]
     columns = view_columns(preset, labels)
 
     font_rem = round(0.9 * font_scale, 2)
@@ -34,23 +33,21 @@ def render_portfolio_table(
     header = st.columns(weights)
     for cell, name in zip(header, columns + [TOGGLE_HEADER]):
         cell.markdown(
-            f"<div style='font-size:{header_rem}rem; font-weight:800; color:{colors['TEXT_MUTED']}; "
-            f"border-bottom:2px solid {colors['HEADER_BORDER']}; padding:{pad_rem}rem 0.25rem; "
-            f"white-space:nowrap;'>{name}</div>",
+            f"<div class='fp-th' style='font-size:{header_rem}rem; padding:{pad_rem}rem 0.25rem;'>"
+            f"{name}</div>",
             unsafe_allow_html=True,
         )
 
     for _, row in df_table.iterrows():
         is_summary = row.get("Status") == "Summary"
-        row_style = f"background-color:{colors['BG_CARD']}; font-weight:bold;" if is_summary else ""
+        row_class = "fp-cell summary" if is_summary else "fp-cell"
         cells = st.columns(weights)
 
         for cell, col in zip(cells, columns):
             text, cell_style = format_cell(col, row[col], labels)
             cell.markdown(
-                f"<div style='font-size:{font_rem}rem; padding:{pad_rem}rem 0.25rem; "
-                f"border-bottom:1px solid {colors['HEADER_BG']}; white-space:nowrap; "
-                f"{row_style} {cell_style}'>{text}</div>",
+                f"<div class='{row_class}' style='font-size:{font_rem}rem; "
+                f"padding:{pad_rem}rem 0.25rem; {cell_style}'>{text}</div>",
                 unsafe_allow_html=True,
             )
 

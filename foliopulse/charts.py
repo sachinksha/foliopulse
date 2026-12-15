@@ -5,7 +5,7 @@ from datetime import datetime
 import pandas as pd
 import plotly.graph_objects as go
 
-from foliopulse.config import APP_CONFIG
+from foliopulse.config import APP_CONFIG, get_palette, readable_text_on
 from foliopulse.expenses import INSTRUMENT_EQUITY, compute_trade_expenses_detailed
 
 
@@ -16,7 +16,9 @@ def format_chart_date_label(date_str):
         return date_str
 
 
-def create_candlestick_chart(row, font_scale=1.0, auto_zoom=True):
+def create_candlestick_chart(row, font_scale=1.0, auto_zoom=True, theme="dark"):
+    """Candlestick + risk levels. ``theme`` is "light" or "dark" (Streamlit's theme type)."""
+    pal = get_palette(theme)
     df_10d = row.get("df_10d")
 
     fig = go.Figure()
@@ -30,8 +32,8 @@ def create_candlestick_chart(row, font_scale=1.0, auto_zoom=True):
                 low=df_10d["Low"],
                 close=df_10d["Close"],
                 name="10D Candles",
-                increasing_line_color=APP_CONFIG["COLORS"]["PROFIT_GREEN"],
-                decreasing_line_color=APP_CONFIG["COLORS"]["LOSS_RED"],
+                increasing_line_color=pal["PROFIT"],
+                decreasing_line_color=pal["LOSS"],
             )
         )
         dates = list(df_10d.index)
@@ -62,9 +64,9 @@ def create_candlestick_chart(row, font_scale=1.0, auto_zoom=True):
     ltp_net_pct = (ltp_net_pnl / invested * 100) if invested > 0 else 0.0
 
     ltp_net_color = (
-        APP_CONFIG["COLORS"]["PROFIT_GREEN"]
+        pal["PROFIT"]
         if ltp_net_pnl >= 0
-        else APP_CONFIG["COLORS"]["LOSS_RED"]
+        else pal["LOSS"]
     )
     ltp_net_sign = "+" if ltp_net_pnl >= 0 else ""
 
@@ -75,49 +77,49 @@ def create_candlestick_chart(row, font_scale=1.0, auto_zoom=True):
         {
             "name": lbl_sl,
             "val": sl_val,
-            "color": APP_CONFIG["COLORS"]["SL_ORANGE"],
+            "color": pal["SL"],
             "dash": "dash",
             "width": 1.5,
         },
         {
             "name": lbl_tsl,
             "val": tsl_val,
-            "color": APP_CONFIG["COLORS"]["TSL_YELLOW"],
+            "color": pal["TSL"],
             "dash": "dash",
             "width": 1.5,
         },
         {
             "name": lbl_buy,
             "val": buy_val,
-            "color": APP_CONFIG["COLORS"]["BUY_BLUE"],
+            "color": pal["BUY"],
             "dash": "solid",
             "width": 2.0,
         },
         {
             "name": APP_CONFIG["LABELS"]["BREAKEVEN"],
             "val": breakeven_val,
-            "color": APP_CONFIG["COLORS"]["BREAKEVEN_GRAY"],
+            "color": pal["BREAKEVEN"],
             "dash": "dash",
             "width": 1.5,
         },
         {
             "name": lbl_t1,
             "val": t1_val,
-            "color": APP_CONFIG["COLORS"]["PROFIT_GREEN"],
+            "color": pal["PROFIT"],
             "dash": "dash",
             "width": 1.5,
         },
         {
             "name": lbl_t2,
             "val": t2_val,
-            "color": APP_CONFIG["COLORS"]["PROFIT_GREEN"],
+            "color": pal["PROFIT"],
             "dash": "dash",
             "width": 1.5,
         },
         {
             "name": lbl_ltp,
             "val": ltp_val,
-            "color": APP_CONFIG["COLORS"]["LTP_RED"],
+            "color": pal["LTP"],
             "dash": "dot",
             "width": 2.5,
         },
@@ -164,9 +166,9 @@ def create_candlestick_chart(row, font_scale=1.0, auto_zoom=True):
         y_shift_buy = 0
 
         if item["name"] == lbl_buy:
-            badge_text = f" <span style='color:{APP_CONFIG['COLORS']['BUY_BLUE']};'><b>BUY: {qty} Qty @ ₹{buy_val:,.2f}</b></span> "
-            border_c = APP_CONFIG["COLORS"]["BUY_BLUE"]
-            text_c = APP_CONFIG["COLORS"]["BUY_BLUE"]
+            badge_text = f" <span style='color:{pal['BUY']};'><b>BUY: {qty} Qty @ ₹{buy_val:,.2f}</b></span> "
+            border_c = pal["BUY"]
+            text_c = pal["BUY"]
             if prices_are_close or breakeven_close_to_buy:
                 y_anchor_buy = "top"
                 y_shift_buy = -4
@@ -179,9 +181,9 @@ def create_candlestick_chart(row, font_scale=1.0, auto_zoom=True):
             level_net_pct = (level_net_pnl / invested * 100) if invested > 0 else 0.0
 
             lvl_color = (
-                APP_CONFIG["COLORS"]["PROFIT_GREEN"]
+                pal["PROFIT"]
                 if level_net_pnl >= 0
-                else APP_CONFIG["COLORS"]["LOSS_RED"]
+                else pal["LOSS"]
             )
             lvl_sign = "+" if level_net_pnl >= 0 else ""
 
@@ -204,7 +206,7 @@ def create_candlestick_chart(row, font_scale=1.0, auto_zoom=True):
             text=badge_text,
             showarrow=False,
             font=dict(color=text_c, size=c_badge_size),
-            bgcolor="#161B22",
+            bgcolor=pal["CHART_LABEL_BG"],
             bordercolor=border_c,
             borderwidth=1.5,
             borderpad=3,
@@ -219,7 +221,7 @@ def create_candlestick_chart(row, font_scale=1.0, auto_zoom=True):
             y=item["val"],
             text=f" <b>{item['val']:,.2f}</b> ",
             showarrow=False,
-            font=dict(color="#FFFFFF", size=c_badge_size),
+            font=dict(color=readable_text_on(item["color"]), size=c_badge_size),
             bgcolor=item["color"],
             xanchor="left",
             yanchor=y_anchor_buy,
@@ -240,9 +242,9 @@ def create_candlestick_chart(row, font_scale=1.0, auto_zoom=True):
             y=ltp_item["val"],
             text=badge_text_ltp,
             showarrow=False,
-            font=dict(color=APP_CONFIG["COLORS"]["LTP_RED"], size=c_badge_size + 1),
-            bgcolor="#161B22",
-            bordercolor=APP_CONFIG["COLORS"]["LTP_RED"],
+            font=dict(color=pal["LTP"], size=c_badge_size + 1),
+            bgcolor=pal["CHART_LABEL_BG"],
+            bordercolor=pal["LTP"],
             borderwidth=2.0,
             borderpad=4,
             yanchor=y_anchor_ltp,
@@ -255,8 +257,8 @@ def create_candlestick_chart(row, font_scale=1.0, auto_zoom=True):
             y=ltp_item["val"],
             text=f" <b>{ltp_item['val']:,.2f}</b> ",
             showarrow=False,
-            font=dict(color="#FFFFFF", size=c_badge_size + 1),
-            bgcolor=APP_CONFIG["COLORS"]["LTP_RED"],
+            font=dict(color=readable_text_on(pal["LTP"]), size=c_badge_size + 1),
+            bgcolor=pal["LTP"],
             xanchor="left",
             yanchor="middle",
         )
@@ -292,7 +294,7 @@ def create_candlestick_chart(row, font_scale=1.0, auto_zoom=True):
             tickfont=dict(size=c_axis_size),
             showline=True,
             linewidth=1.0,
-            linecolor="#64748B",
+            linecolor=pal["CHART_AXIS"],
             mirror=True,
         ),
         yaxis=dict(
@@ -300,11 +302,11 @@ def create_candlestick_chart(row, font_scale=1.0, auto_zoom=True):
             tickfont=dict(size=c_axis_size),
             range=[min_bound, max_bound],
             showgrid=True,
-            gridcolor="rgba(200,200,200,0.12)",
+            gridcolor=pal["CHART_GRID"],
             side="right",
             showline=True,
             linewidth=1.0,
-            linecolor="#64748B",
+            linecolor=pal["CHART_AXIS"],
             mirror=True,
         ),
         height=int(360 * font_scale),

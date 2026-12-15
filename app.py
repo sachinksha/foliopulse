@@ -16,7 +16,7 @@ from foliopulse.market_hours import is_market_open
 from foliopulse.models import Holding, set_chart_visibility
 from foliopulse.portfolio import build_portfolio
 from foliopulse.storage import ConfigStore
-from foliopulse.ui.theme import dashboard_css
+from foliopulse.ui.theme import dashboard_css, theme_mode
 from foliopulse.ui.portfolio_table import render_portfolio_table
 from foliopulse.ui.watchlist_manager import open_watchlist_manager
 
@@ -128,7 +128,10 @@ if "config" not in st.session_state:
 if "stock_cache" not in st.session_state:
     st.session_state.stock_cache = {}
 
-st.markdown(dashboard_css(fs_chart), unsafe_allow_html=True)
+# Follow Streamlit's light/dark setting (Settings → Theme). On the very first
+# load the type can be unknown; we fall back to dark until the next rerun.
+ui_theme = theme_mode(st.context.theme.type)
+st.markdown(dashboard_css(fs_chart, ui_theme), unsafe_allow_html=True)
 
 
 @st.cache_data(ttl=300)
@@ -289,11 +292,7 @@ tot_gross_pnl = tot_current - tot_invested
 tot_net_pnl = df["Raw_NetPnL"].sum() if "Raw_NetPnL" in df.columns else 0.0
 tot_net_pnl_pct = (tot_net_pnl / tot_invested * 100) if tot_invested > 0 else 0.0
 
-border_color = (
-    APP_CONFIG["COLORS"]["PROFIT_GREEN"]
-    if tot_net_pnl >= 0
-    else APP_CONFIG["COLORS"]["LOSS_RED"]
-)
+pnl_color = "var(--fp-profit)" if tot_net_pnl >= 0 else "var(--fp-loss)"
 sign = "+" if tot_net_pnl >= 0 else ""
 
 index_data = fetch_market_indices()
@@ -306,7 +305,7 @@ with top_col1:
         s1, = st.columns(1)
         s1.markdown(
             f"""
-            <div class="stat-card" style="border-color: #30363D;">
+            <div class="stat-card">
                 <div class="stat-label">Total Invested</div>
                 <div class="stat-value">{format_compact_inr(tot_invested, decimals=0)}</div>
             </div>
@@ -319,12 +318,12 @@ with top_col1:
         with s1:
             st.markdown(
                 f"""
-                <div class="stat-card" style="border-color: {border_color};">
+                <div class="stat-card" style="--accent: {pnl_color};">
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <div class="stat-label">Net P&L</div>
-                        <a href="?toggle_pnl_float=true" target="_self" style="text-decoration: none; color: #9CA3AF; font-size: 0.8rem; border: 1px solid #374151; padding: 1px 5px; border-radius: 4px;" title="Detach to Bottom-Right">↗</a>
+                        <a href="?toggle_pnl_float=true" target="_self" class="fp-icon-link" title="Detach to Bottom-Right">↗</a>
                     </div>
-                    <div class="stat-value" style="color:{border_color};">{format_compact_inr(tot_net_pnl, decimals=0)}</div>
+                    <div class="stat-value accent">{format_compact_inr(tot_net_pnl, decimals=0)}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -333,9 +332,9 @@ with top_col1:
         with s2:
             st.markdown(
                 f"""
-                <div class="stat-card" style="border-color: {border_color};">
+                <div class="stat-card" style="--accent: {pnl_color};">
                     <div class="stat-label">Net Return</div>
-                    <div class="stat-value" style="color:{border_color};">{tot_net_pnl_pct:+.2f}%</div>
+                    <div class="stat-value accent">{tot_net_pnl_pct:+.2f}%</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -344,7 +343,7 @@ with top_col1:
         with s3:
             st.markdown(
                 f"""
-                <div class="stat-card" style="border-color: #30363D;">
+                <div class="stat-card">
                     <div class="stat-label">Total Invested</div>
                     <div class="stat-value">{format_compact_inr(tot_invested, decimals=0)}</div>
                 </div>
@@ -356,19 +355,19 @@ with top_col2:
     i1, i2, i3 = st.columns(3)
     for idx_col, name in zip([i1, i2, i3], ["Sensex", "Nifty 50", "Bank Nifty"]):
         data = index_data.get(name, {"val": 0.0, "chg": 0.0, "pct": 0.0})
-        idx_color = (
-            APP_CONFIG["COLORS"]["PROFIT_GREEN"]
-            if data["chg"] >= 0
-            else APP_CONFIG["COLORS"]["LOSS_RED"]
-        )
-        idx_sign = "+" if data["chg"] >= 0 else ""
+        idx_up = data["chg"] >= 0
+        idx_color = "var(--fp-profit)" if idx_up else "var(--fp-loss)"
+        idx_sign = "+" if idx_up else ""
+        idx_arrow = "▲" if idx_up else "▼"
 
         idx_col.markdown(
             f"""
             <div class="index-card">
-                <div class="index-label">{name}</div>
-                <div class="index-val">{data['val']:,.0f}</div>
-                <div class="index-chg" style="color:{idx_color};">{idx_sign}{data['chg']:,.0f} ({idx_sign}{data['pct']:.1f}%)</div>
+                <div class="index-head">
+                    <span class="index-label">{name}</span>
+                    <span class="index-chg" style="color:{idx_color};"><span style="font-size:0.75em;">{idx_arrow}</span> {idx_sign}{data['pct']:.2f}%</span>
+                </div>
+                <div class="index-val">{data['val']:,.0f} <span class="index-pts" style="color:{idx_color};">{idx_sign}{data['chg']:,.0f}</span></div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -512,7 +511,9 @@ if not df.empty:
         for idx, (_, row) in enumerate(visible_rows.iterrows()):
             with cols[idx % num_cols]:
                 st.plotly_chart(
-                    create_candlestick_chart(row, font_scale=fs_chart, auto_zoom=auto_zoom_risk_range),
+                    create_candlestick_chart(
+                        row, font_scale=fs_chart, auto_zoom=auto_zoom_risk_range, theme=ui_theme
+                    ),
                     use_container_width=True,
                 )
 
@@ -522,68 +523,15 @@ if not df.empty:
 if st.session_state.is_pnl_detached:
     st.markdown(
         f"""
-        <style>
-            .sticky-pnl-card-wrapper {{
-                position: fixed !important;
-                bottom: 24px !important;
-                right: 24px !important;
-                z-index: 9999999 !important;
-                -webkit-transform: translate3d(0, 0, 0);
-                transform: translate3d(0, 0, 0);
-                will-change: transform;
-            }}
-            .sticky-pnl-card {{
-                background-color: {APP_CONFIG['COLORS']['BG_DARK']} !important;
-                border: 2px solid {border_color} !important;
-                border-radius: 12px !important;
-                padding: 10px 18px !important;
-                box-shadow: 0 8px 24px rgba(0,0,0,0.85) !important;
-                backdrop-filter: blur(8px) !important;
-                -webkit-backdrop-filter: blur(8px) !important;
-                font-family: Source Sans Pro, -apple-system, BlinkMacSystemFont, Roboto, sans-serif !important;
-                display: flex !important;
-                align-items: center !important;
-                gap: 16px !important;
-            }}
-            .sticky-pnl-label {{
-                font-size: 0.75rem !important;
-                color: {APP_CONFIG['COLORS']['TEXT_MUTED']} !important;
-                font-weight: 700 !important;
-                text-transform: uppercase !important;
-                letter-spacing: 0.5px !important;
-            }}
-            .sticky-pnl-val {{
-                font-size: 1.25rem !important;
-                font-weight: 800 !important;
-                color: {border_color} !important;
-                white-space: nowrap !important;
-            }}
-            .dock-link-btn {{
-                text-decoration: none !important;
-                color: #9CA3AF !important;
-                background-color: #1F2937 !important;
-                border: 1px solid #374151 !important;
-                border-radius: 6px !important;
-                padding: 3px 8px !important;
-                font-size: 12px !important;
-                font-weight: bold !important;
-                transition: all 0.2s ease !important;
-            }}
-            .dock-link-btn:hover {{
-                border-color: #FFFFFF !important;
-                color: #FFFFFF !important;
-            }}
-        </style>
-
         <div class="sticky-pnl-card-wrapper">
-            <div class="sticky-pnl-card">
+            <div class="sticky-pnl-card" style="--accent: {pnl_color};">
                 <div>
                     <div class="sticky-pnl-label">NET P&L</div>
                     <div class="sticky-pnl-val">
                         {format_compact_inr(tot_net_pnl, decimals=0)} <span style="font-size: 0.95rem;">({sign}{tot_net_pnl_pct:.2f}%)</span>
                     </div>
                 </div>
-                <a href="?dock_pnl=true" target="_self" class="dock-link-btn" title="Dock Back to Header">↙</a>
+                <a href="?dock_pnl=true" target="_self" class="fp-icon-link" title="Dock Back to Header">↙</a>
             </div>
         </div>
         """,
