@@ -137,6 +137,16 @@ To calculate Expenses (Column N) for older historical entries in Excel (where F2
 =IF(LOWER(C2)="intraday", MIN(20, F2*0.0003)+MIN(20, H2*0.0003)+ROUND(H2*0.00025, 0)+(F2*0.00003)+((F2+H2)*0.0000307)+((F2+H2)*0.000001)+0.18*(MIN(20, F2*0.0003)+MIN(20, H2*0.0003)+((F2+H2)*0.0000307)+((F2+H2)*0.000001)), 0.01+ROUND((F2+H2)*0.001, 0)+(F2*0.00015)+((F2+H2)*0.0000307)+((F2+H2)*0.000001)+0.18*(0.01+((F2+H2)*0.0000307)+((F2+H2)*0.000001))+15.34)
 ```
 
+## Versions
+
+Each release has a version number (`__version__` in `foliopulse/version.py`) and a git tag like `v1.2.0`. The sidebar shows it under the title, with the commit it's running from. Every push to `main` still deploys; the commit tells those deploys apart, and the version names the releases worth naming.
+
+- **Patch** (1.0.**1**): fixes only.
+- **Minor** (1.**1**.0): something new or changed that you would notice.
+- **Major** (**2**.0.0): breaks something you had: the saved watchlist format, or the journal CSV columns.
+
+To release: change `__version__`, commit it as `Release v1.2.0`, then `git tag -a v1.2.0 -m "Release v1.2.0"` and `git push --follow-tags`. Pushing a tag on its own never redeploys.
+
 ## License
 
 GNU General Public License v3.0 or later. See [LICENSE](LICENSE).

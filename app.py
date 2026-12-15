@@ -18,6 +18,7 @@ from foliopulse.portfolio import build_portfolio
 from foliopulse.storage import ConfigStore
 from foliopulse.ui.theme import dashboard_css, theme_mode
 from foliopulse.ui.theme_sync import current_theme_type
+from foliopulse.version import version_label
 from foliopulse.ui.portfolio_table import render_portfolio_table
 from foliopulse.ui.watchlist_manager import open_watchlist_manager
 
@@ -59,6 +60,7 @@ db = firestore.client()
 # --- AUTHENTICATION CHECK ---
 if not DEMO_MODE and not st.user.is_logged_in:
     st.sidebar.title(f"📈 {APP_CONFIG['LABELS']['APP_TITLE']}")
+    st.sidebar.caption(version_label())
     st.sidebar.caption("Please log in to access your portfolio across devices.")
     
     st.markdown("### 🔐 Multi-Device Portfolio Sync Required")
@@ -147,6 +149,7 @@ def fetch_market_indices():
 
 # --- SIDEBAR HEADER & USER BAR ---
 st.sidebar.title(f"📈 {APP_CONFIG['LABELS']['APP_TITLE']}")
+st.sidebar.caption(version_label())
 st.sidebar.caption(f"👤 Logged in: **{user_email}**")
 if not DEMO_MODE and st.sidebar.button("🚪 Logout", use_container_width=True):
     st.logout()
