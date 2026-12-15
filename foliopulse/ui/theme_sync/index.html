@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>theme sync</title></head>
+<body style="margin:0">
+<script>
+  // Tells Python which theme (light/dark) the browser is showing.
+  // Streamlit re-sends "streamlit:render" with the theme whenever it changes,
+  // but does not rerun the app; reporting a new value here does.
+  function send(type, data) {
+    window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type: type }, data), "*");
+  }
+
+  function luminance(hex) {
+    var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex || "");
+    if (!m) return null;
+    return (0.2126 * parseInt(m[1], 16) + 0.7152 * parseInt(m[2], 16) + 0.0722 * parseInt(m[3], 16)) / 255;
+  }
+
+  function themeType(theme) {
+    if (!theme) return null;
+    if (theme.base === "light" || theme.base === "dark") return theme.base;
+    var lum = luminance(theme.backgroundColor);
+    return lum === null ? null : (lum > 0.5 ? "light" : "dark");
+  }
+
+  var lastSent;  // what Python already knows
+  window.addEventListener("message", function (event) {
+    if (!event.data || event.data.type !== "streamlit:render") return;
+    if (lastSent === undefined) lastSent = (event.data.args || {}).known || null;
+    var type = themeType(event.data.theme);
+    if (type && type !== lastSent) {
+      lastSent = type;
+      send("streamlit:setComponentValue", { value: type, dataType: "json" });
+    }
+  });
+
+  send("streamlit:componentReady", { apiVersion: 1 });
+  send("streamlit:setFrameHeight", { height: 0 });
+</script>
+</body>
+</html>

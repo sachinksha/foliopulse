@@ -73,3 +73,18 @@ def test_semantic_colours_are_legible_on_the_page(mode, page_bg):
     for key in ("PROFIT", "LOSS", "SL", "TSL", "BUY", "LTP", "BREAKEVEN", "TEXT_MUTED"):
         assert _contrast(pal[key], page_bg) >= 3.0, key
     assert _contrast(pal["TEXT"], page_bg) >= 7.0
+
+
+def test_theme_sync_component_ships_its_frontend():
+    from pathlib import Path
+
+    import foliopulse.ui.theme_sync as sync
+
+    html = (Path(sync.__file__).parent / "index.html").read_text()
+    assert "streamlit:componentReady" in html
+    assert "streamlit:setComponentValue" in html
+    assert "type !== lastSent" in html        # only reports changes, so no rerun loop
+
+
+def test_theme_sync_container_takes_no_space():
+    assert ".st-key-fp_theme_sync" in dashboard_css(1.0)

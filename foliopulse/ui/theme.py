@@ -65,6 +65,13 @@ def dashboard_css(font_scale: float, mode: str = "dark") -> str:
             line-height: 1.35;
         }}
 
+        /* The invisible theme-sync component takes no room in the layout. */
+        .st-key-fp_theme_sync {{
+            position: absolute !important;
+            height: 0 !important;
+            overflow: hidden !important;
+        }}
+
         /* Numbers line up in columns and don't jitter on refresh. */
         .stat-value, .index-val, .index-chg, .fp-cell, .sticky-pnl-val {{
             font-variant-numeric: tabular-nums;

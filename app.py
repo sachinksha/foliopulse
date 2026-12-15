@@ -17,6 +17,7 @@ from foliopulse.models import Holding, set_chart_visibility
 from foliopulse.portfolio import build_portfolio
 from foliopulse.storage import ConfigStore
 from foliopulse.ui.theme import dashboard_css, theme_mode
+from foliopulse.ui.theme_sync import current_theme_type
 from foliopulse.ui.portfolio_table import render_portfolio_table
 from foliopulse.ui.watchlist_manager import open_watchlist_manager
 
@@ -128,9 +129,9 @@ if "config" not in st.session_state:
 if "stock_cache" not in st.session_state:
     st.session_state.stock_cache = {}
 
-# Follow Streamlit's light/dark setting (Settings → Theme). On the very first
-# load the type can be unknown; we fall back to dark until the next rerun.
-ui_theme = theme_mode(st.context.theme.type)
+# Follow Streamlit's light/dark setting (Settings → Theme). The theme_sync
+# component reruns the app as soon as the user switches theme.
+ui_theme = theme_mode(current_theme_type())
 st.markdown(dashboard_css(fs_chart, ui_theme), unsafe_allow_html=True)
 
 
